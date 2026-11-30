@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -163,6 +163,11 @@ textarea::placeholder{color:var(--muted)}
 .l .band{border-top-left-radius:6px;border-bottom-left-radius:6px}
 .r .band{border-top-right-radius:6px;border-bottom-right-radius:6px}
 .o .band{border-radius:6px}
+@media (display-mode: standalone){ .app{padding-top:calc(env(safe-area-inset-top) + 40px)} }
+html,body{overflow:hidden;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+.app{touch-action:pan-y;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.scroller,.sheet{overflow-x:hidden}
+textarea{font-size:16px;-webkit-user-select:text;user-select:text}
 .tabs{grid-template-columns:1fr 1fr auto;align-items:center}
 .tabs .tools{padding:0 14px 0 6px}
 .tabs .pill{padding:6px 12px;font-family:var(--body);font-size:13px;font-weight:400;color:var(--ink)}
@@ -472,6 +477,7 @@ document.getElementById("impBtn").addEventListener("click",function(){
 });
 
 refresh();goToday(false);
+["gesturestart","gesturechange","gestureend"].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()},{passive:false})});
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
 })();
 </script>
