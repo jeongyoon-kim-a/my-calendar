@@ -200,7 +200,10 @@ body{background:var(--surface)}
   <div class="view" id="viewStats" hidden><div class="scroller"><div class="stats" id="stats"></div>
     <div class="imp"><h2>기록 가져오기</h2><p class="fine">한 줄에 하루씩 "날짜 생리양"으로 적힌 글을 붙여넣으면 한꺼번에 들어가요. 이미 있는 다른 기록은 그대로 둬요.</p>
     <textarea id="impText" placeholder="2023-05-29 많음" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
-    <button class="pill" id="impBtn">가져오기</button><p class="fine" id="impMsg" role="status"></p></div>
+    <button class="pill" id="impBtn">가져오기</button><p class="fine" id="impMsg" role="status"></p>
+    <h2 style="margin-top:28px">백업</h2><p class="fine">기록 전체를 파일 하나로 저장해 두었다가, 폰을 바꾸거나 앱을 다시 설치했을 때 불러올 수 있어요.</p>
+    <button class="pill" id="bkSave">백업 파일 저장</button> <button class="pill" id="bkLoad">백업 불러오기</button> <button class="pill" id="bkApply" hidden>지금 기록을 이 백업으로 바꾸기</button>
+    <input type="file" id="bkFile" accept=".json,application/json" hidden><p class="fine" id="bkMsg" role="status"></p></div>
   </div></div>
 
   <div class="tabs" role="tablist">
@@ -224,7 +227,7 @@ var SYMPTOMS=["복통","두통","요통","피로","붓기","가슴 통증","여�
 var SUPS=["종합비타민","비타민C","비타민D","오메가3","철분"];
 var PROTECT=["콘돔","피임약","질외사정","사후피임약","안 함"];
 var SNOTE=["복통","출혈","통증","기타"];
-var TAGS=["부정출혈","이유 모를 복통","두통","어지러움","분비물 변화"];
+var TAGS=["식욕 변화","감정 기복","부정출혈","분비물 변화","복통"];
 var CATS=[["period","생리"],["sup","영양제"],["sex","성관계"],["memo","메모"]];
 var WD=["일","월","화","수","목","금","토"];
 var HEART='<svg class="heart" viewBox="0 0 10 10"><path d="M5 9S.5 6.2.5 3.3A2.3 2.3 0 0 1 5 2.4a2.3 2.3 0 0 1 4.5.9C9.5 6.2 5 9 5 9z"/></svg>';
@@ -257,6 +260,7 @@ function sample(){
 var state;
 try{state=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!state||!state.days) state=sample();
+Object.keys(state.days).forEach(function(k){var t=state.days[k].tags; if(t){var i=t.indexOf("이유 모를 복통"); if(i>=0){ if(t.indexOf("복통")<0) t[i]="복통"; else t.splice(i,1); }}});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 
 var partner=false, openKey=null, sheetView=null, M={}, S={};
@@ -403,7 +407,7 @@ function renderSheet(){
     if(v==="sex") h+='<div class="sec"><h3>피임 방법</h3><div class="row">'+chips(PROTECT,function(x){return r.protect===x},"protect")+'</div>'
       +'<h3>특이사항 (없으면 비워두기)</h3><div class="row">'+chips(SNOTE,inList(r.snote),"snote")+'</div>'
       +'<textarea id="taS" data-f="sexMemo" placeholder="특이사항 메모">'+esc(r.sexMemo)+'</textarea></div>';
-    if(v==="memo") h+='<div class="sec"><h3>갑작스러운 증상</h3><div class="row">'+chips(TAGS,inList(r.tags),"tag")+'</div>'
+    if(v==="memo") h+='<div class="sec"><h3>갑작스러운 증상</h3><div class="row">'+chips(TAGS.concat((r.tags||[]).filter(function(x){return TAGS.indexOf(x)<0})),inList(r.tags),"tag")+'</div>'
       +'<textarea id="taM" data-f="memo" placeholder="그 밖에 적어둘 것">'+esc(r.memo)+'</textarea></div>';
     if(has(r,v)) h+='<div class="sec"><div class="hd"><span></span><button data-act="rm" data-v="'+v+'">이 날의 '+name+' 기록 지우기</button></div></div>';
   }else{
@@ -476,6 +480,30 @@ document.getElementById("impBtn").addEventListener("click",function(){
   save(); ta.value=""; refresh(); msg.textContent=ok.length+"일의 기록을 넣었어요.";
 });
 
+(function(){
+  var msg=document.getElementById("bkMsg"), file=document.getElementById("bkFile"), apply=document.getElementById("bkApply"), pending=null;
+  document.getElementById("bkSave").addEventListener("click",function(){
+    var name="calendar-backup-"+TODAY+".json", text=JSON.stringify({app:"my-calendar",saved:TODAY,days:state.days});
+    var f; try{f=new File([text],name,{type:"application/json"})}catch(e){}
+    if(f&&navigator.canShare&&navigator.canShare({files:[f]})){
+      navigator.share({files:[f]}).then(function(){msg.textContent="백업 파일을 내보냈어요. 파일 앱이나 메모 등 안전한 곳에 저장해 두세요."}).catch(function(){});
+    }else{
+      var a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"application/json"})); a.download=name; document.body.appendChild(a); a.click(); a.remove();
+      msg.textContent="백업 파일("+name+")을 저장했어요.";
+    }
+  });
+  document.getElementById("bkLoad").addEventListener("click",function(){file.value="";file.click()});
+  file.addEventListener("change",function(){
+    var f=file.files[0]; if(!f) return; var rd=new FileReader();
+    rd.onload=function(){
+      try{var d=JSON.parse(rd.result); if(!d||typeof d.days!=="object"||Array.isArray(d.days)) throw 0; pending=d.days;
+        msg.textContent="백업에서 "+Object.keys(pending).length+"일치 기록을 찾았어요. 바꾸면 지금 기록은 지워져요."; apply.hidden=false;
+      }catch(e){pending=null;apply.hidden=true;msg.textContent="이 파일은 백업 파일이 아니에요. 이 앱에서 저장한 파일을 골라주세요."}
+    };
+    rd.readAsText(f);
+  });
+  apply.addEventListener("click",function(){ if(!pending) return; state={days:pending}; pending=null; apply.hidden=true; save(); refresh(); msg.textContent="백업을 불러왔어요."; });
+})();
 refresh();goToday(false);
 ["gesturestart","gesturechange","gestureend"].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()},{passive:false})});
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function(){});
