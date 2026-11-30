@@ -171,6 +171,7 @@ textarea{font-size:16px;-webkit-user-select:text;user-select:text}
 .legend{display:none}
 .tabs{grid-template-columns:1fr 1fr auto;align-items:center}
 .tabs .tools{padding:0 14px 0 6px}
+.nostats .tabs{grid-template-columns:1fr auto}
 .tabs .pill{padding:6px 12px;font-family:var(--body);font-size:13px;font-weight:400;color:var(--ink)}
 .tabs .pill[aria-pressed="true"]{color:var(--surface)}
 body{background:var(--surface)}
@@ -264,6 +265,9 @@ Object.keys(state.days).forEach(function(k){var t=state.days[k].tags; if(t){var 
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 
 var partner=false, openKey=null, sheetView=null, M={}, S={};
+/* 남자친구 화면에 보이는 범위: 달력은 2026년 7월부터, 메모 항목은 숨김, 주기 수치 탭은 숨김 */
+var PV={fromY:2026,fromM:6,hide:["memo"],stats:false};
+function pvShows(c){return PV.hide.indexOf(c)<0}
 
 /* ---- 주기 계산 ----
    1) 생리로 기록한 날을 묶어 한 번의 생리로 본다(중간에 이틀까지 비어도 같은 생리).
@@ -329,6 +333,7 @@ function renderCal(){
   var html="", y0=now.getFullYear(), m0=now.getMonth();
   for(var off=-42;off<=12;off++){
     var dt=new Date(y0,m0+off,1), y=dt.getFullYear(), m=dt.getMonth(), first=dt.getDay(), count=new Date(y,m+1,0).getDate();
+    if(partner&&(y<PV.fromY||(y===PV.fromY&&m<PV.fromM))) continue;
     html+='<section class="month" id="m'+y+"-"+m+'"><div class="mhead"><span class="m">'+(m+1)+'월</span><span class="y">'+y+'</span></div><div class="grid">';
     for(var b=0;b<first;b++) html+="<span></span>";
     for(var d=1;d<=count;d++){
@@ -341,7 +346,7 @@ function renderCal(){
       if(k===TODAY) cl+=" t"; if(k>TODAY) cl+=" future";
       var r=state.days[k], marks="";
       if(r){ if(r.sex) marks+=HEART; if(r.sup&&r.sup.length) marks+='<i class="dot sup"></i>';
-        if(r.memo||r.pmemo||r.sexMemo||(r.tags&&r.tags.length)||(r.sym&&r.sym.length)) marks+='<i class="dot"></i>'; }
+        if(r.pmemo||r.sexMemo||(r.sym&&r.sym.length)||((!partner||pvShows("memo"))&&(r.memo||(r.tags&&r.tags.length)))) marks+='<i class="dot"></i>'; }
       html+='<button class="'+cl+'" data-k="'+k+'" aria-label="'+md(k)+'"><span class="n">'+d+'</span><span class="marks">'+marks+'</span><span class="band">'+label+'</span></button>';
     }
     for(var t=(first+count)%7;t>0&&t<7;t++) html+="<span></span>";
@@ -414,7 +419,7 @@ function renderSheet(){
     h='<header><div><h2 id="shTitle">'+date+'</h2><p class="ctx">'+(ctx.join(" · ")||"&nbsp;")+'</p></div><button class="pill" data-act="close">완료</button></header>';
     if(partner){
       var any=false; h+='<div class="sec ro">';
-      CATS.forEach(function(c){var t=summary(r,c[0]); if(has(r,c[0])){any=true;h+="<p><span>"+c[1]+"</span> "+esc(t||"기록됨")+"</p>"}});
+      CATS.forEach(function(c){var t=summary(r,c[0]); if(pvShows(c[0])&&has(r,c[0])){any=true;h+="<p><span>"+c[1]+"</span> "+esc(t||"기록됨")+"</p>"}});
       if(!any) h+="<p>이 날은 기록이 없어요.</p>";
       h+="</div>";
     }else if(k>TODAY){
@@ -439,7 +444,12 @@ scroller.addEventListener("click",function(e){var b=e.target.closest("[data-k]")
 document.getElementById("veil").addEventListener("click",closeSheet);
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&openKey) closeSheet()});
 document.getElementById("btnToday").addEventListener("click",function(){setTab("cal");goToday(true)});
-document.getElementById("btnPartner").addEventListener("click",function(){partner=!partner;this.setAttribute("aria-pressed",partner);if(openKey) closeSheet(); else refresh()});
+document.getElementById("btnPartner").addEventListener("click",function(){
+  partner=!partner;this.setAttribute("aria-pressed",partner);
+  var hideStats=partner&&!PV.stats; document.getElementById("tabStats").hidden=hideStats; app.classList.toggle("nostats",hideStats); if(hideStats) setTab("cal");
+  if(openKey) closeSheet(); else refresh();
+  goToday(false);
+});
 document.getElementById("note").addEventListener("click",function(e){ if(e.target.dataset.act==="clear"){state={days:{}};save();refresh()} });
 function setTab(t){
   document.getElementById("viewCal").hidden=t!=="cal"; document.getElementById("viewStats").hidden=t!=="stats";
