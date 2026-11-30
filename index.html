@@ -156,6 +156,13 @@ textarea::placeholder{color:var(--muted)}
 .item i{font-style:normal;color:var(--muted)}
 .sheet header .mid{flex:1;text-align:center}
 .status{display:none}
+.top{display:none}
+.note{border-top:0}
+.wk{padding-top:14px;border-top:0}
+.tabs{grid-template-columns:1fr 1fr auto;align-items:center}
+.tabs .tools{padding:0 14px 0 6px}
+.tabs .pill{padding:6px 12px;font-family:var(--body);font-size:13px;font-weight:400;color:var(--ink)}
+.tabs .pill[aria-pressed="true"]{color:var(--surface)}
 body{background:var(--surface)}
 @media (min-width:480px){body{background:var(--bg)}}
 .app{padding-top:env(safe-area-inset-top)}
@@ -168,10 +175,6 @@ body{background:var(--surface)}
 <div class="app" id="app">
   <div class="top">
     <div class="status"><h1 id="st1"></h1><p id="st2"></p></div>
-    <div class="tools">
-      <button class="pill" id="btnToday">오늘</button>
-      <button class="pill" id="btnPartner" aria-pressed="false">파트너 화면</button>
-    </div>
   </div>
   <div class="note" id="note" hidden></div>
 
@@ -194,6 +197,10 @@ body{background:var(--surface)}
   <div class="tabs" role="tablist">
     <button role="tab" id="tabCal" aria-selected="true">달력</button>
     <button role="tab" id="tabStats" aria-selected="false">주기 수치</button>
+    <div class="tools">
+      <button class="pill" id="btnToday">오늘</button>
+      <button class="pill" id="btnPartner" aria-pressed="false">파트너 화면</button>
+    </div>
   </div>
   <div class="veil" id="veil"></div>
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle"></div>
