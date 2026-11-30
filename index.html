@@ -265,8 +265,8 @@ Object.keys(state.days).forEach(function(k){var t=state.days[k].tags; if(t){var 
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
 
 var partner=false, openKey=null, sheetView=null, M={}, S={};
-/* 남자친구 화면에 보이는 범위: 달력은 2026년 7월부터, 메모 항목은 숨김, 주기 수치 탭은 숨김 */
-var PV={fromY:2026,fromM:6,hide:["memo"],stats:false};
+/* 남자친구 화면에 보이는 범위: 달력은 2026년 7월부터, 메모 항목과 직접 적은 글은 숨김, 주기 수치 탭은 숨김 */
+var PV={fromY:2026,fromM:6,hide:["memo"],stats:false,text:false};
 function pvShows(c){return PV.hide.indexOf(c)<0}
 
 /* ---- 주기 계산 ----
@@ -346,7 +346,7 @@ function renderCal(){
       if(k===TODAY) cl+=" t"; if(k>TODAY) cl+=" future";
       var r=state.days[k], marks="";
       if(r){ if(r.sex) marks+=HEART; if(r.sup&&r.sup.length) marks+='<i class="dot sup"></i>';
-        if(r.pmemo||r.sexMemo||(r.sym&&r.sym.length)||((!partner||pvShows("memo"))&&(r.memo||(r.tags&&r.tags.length)))) marks+='<i class="dot"></i>'; }
+        if((r.sym&&r.sym.length)||((!partner||PV.text)&&(r.pmemo||r.sexMemo))||((!partner||pvShows("memo"))&&(r.memo||(r.tags&&r.tags.length)))) marks+='<i class="dot"></i>'; }
       html+='<button class="'+cl+'" data-k="'+k+'" aria-label="'+md(k)+'"><span class="n">'+d+'</span><span class="marks">'+marks+'</span><span class="band">'+label+'</span></button>';
     }
     for(var t=(first+count)%7;t>0&&t<7;t++) html+="<span></span>";
@@ -389,7 +389,8 @@ function chips(list,isOn,act){return list.map(function(x){return '<button class=
 function inList(a){return function(x){return (a||[]).indexOf(x)>=0}}
 function has(r,c){return c==="period"?!!r.period:c==="sup"?!!(r.sup&&r.sup.length):c==="sex"?!!r.sex:!!(r.memo||(r.tags&&r.tags.length))}
 function summary(r,c){
-  var a=c==="period"?[r.flow].concat(r.sym||[],[r.pmemo]):c==="sup"?(r.sup||[]):c==="sex"?[r.protect].concat(r.snote||[],[r.sexMemo]):(r.tags||[]).concat([r.memo]);
+  var t=partner&&!PV.text; /* 남자친구 화면에서는 직접 적은 글을 뺀다 */
+  var a=c==="period"?[r.flow].concat(r.sym||[],[t?"":r.pmemo]):c==="sup"?(r.sup||[]):c==="sex"?[r.protect].concat(r.snote||[],[t?"":r.sexMemo]):(r.tags||[]).concat([t?"":r.memo]);
   return a.filter(Boolean).join(", ");
 }
 function norm(r){
