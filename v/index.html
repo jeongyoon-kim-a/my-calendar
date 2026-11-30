@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="달력">
+<meta name="theme-color" content="#FDFEFF">
+<link rel="apple-touch-icon" href="../icon-180.png">
+<title>달력</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../app.css">
+</head>
+<body>
+<div class="app viewer" id="app">
+  <div class="note" id="note" hidden></div>
+
+  <div class="view" id="viewCal" hidden>
+    <div class="wk"><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+    <div class="scroller" id="scroller" tabindex="0" aria-label="달력. 위아래로 스크롤해 다른 달 보기"></div>
+  </div>
+  <div class="view" id="viewLink"><div class="scroller"><div class="imp">
+    <h2>연결하기</h2><p class="fine">받은 안내 글을 통째로 붙여넣으면 돼요. 한 번만 하면 그 뒤로는 자동으로 최신 기록이 보여요.</p>
+    <textarea id="lkText" placeholder="안내 글 또는 연결 코드 붙여넣기" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+    <button class="pill" id="lkBtn">연결</button><p class="fine" id="lkMsg" role="status"></p>
+  </div></div></div>
+
+  <div class="tabs" id="tabsV" hidden>
+    <span class="vinfo" id="vinfo"></span>
+    <div class="tools"><button class="pill" id="btnToday">오늘</button></div>
+  </div>
+  <div class="veil" id="veil"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle"></div>
+</div>
+<script>window.VIEWER=true</script>
+<script src="../app.js"></script>
+</body>
+</html>
